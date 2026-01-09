@@ -1,0 +1,62 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: celenku
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  auth-service:
+    build: ../../services/auth-service
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/celenku
+      JWT_SECRET: celenku_secret
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+
+  user-service:
+    build: ../../services/user-service
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/celenku
+      JWT_SECRET: celenku_secret
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+
+  wallet-service:
+    build: ../../services/wallet-service
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/celenku
+      JWT_SECRET: celenku_secret
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres
+
+  frontend:
+    build: ../../frontend
+    environment:
+      REACT_APP_AUTH_URL: http://localhost:3000
+      REACT_APP_USER_URL: http://localhost:3001
+      REACT_APP_WALLET_URL: http://localhost:3002
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth-service
+      - user-service
+      - wallet-service
+
+volumes:
+  pgdata:
